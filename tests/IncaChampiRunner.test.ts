@@ -14,7 +14,7 @@ describe('Inca Champi Runner Discount', () => {
     (techsById as any)[civKey] = bonus;
   });
 
-  it('INCAS: should have discounted FOOD cost in Dark Age (-5%)', () => {
+  it('INCAS: should have discounted FOOD cost in Dark Age (-15%)', () => {
     const civKey = 'INCAS';
 
     const bonus = techsById[civKey];
@@ -27,8 +27,8 @@ describe('Inca Champi Runner Discount', () => {
     );
 
     // Champi Runner base: 50 Food, 25 Gold.
-    // Dark Age: -5% Food
-    expect(analysis?.effectiveStats.food).toBeCloseTo(47.5, 2);
+    // Dark Age: -15% Food (new dat rebalanced the Incas bonus)
+    expect(analysis?.effectiveStats.food).toBeCloseTo(42.5, 2);
     expect(analysis?.effectiveStats.gold).toBe(25);
 
     // Check if it appears in Misc (other) group
@@ -37,7 +37,7 @@ describe('Inca Champi Runner Discount', () => {
     expect(discountSource).toBeDefined();
   });
 
-  it('INCAS: should have discounted FOOD cost in Imperial Age (-20%)', () => {
+  it('INCAS: should have discounted FOOD cost in Imperial Age (-30%)', () => {
     const civKey = 'INCAS';
 
     const bonus = techsById[civKey];
@@ -51,7 +51,7 @@ describe('Inca Champi Runner Discount', () => {
 
     // Imperial Age: -20.7% Food
     // 50 * 0.7932 = 39.66 (Approx 39.66 in dat file)
-    expect(analysis?.effectiveStats.food).toBeCloseTo(39.66, 1);
+    expect(analysis?.effectiveStats.food).toBeCloseTo(34.79, 1);
     expect(analysis?.effectiveStats.gold).toBe(25);
   });
 });

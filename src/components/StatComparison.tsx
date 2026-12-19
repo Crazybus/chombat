@@ -71,9 +71,14 @@ const StatComparison: React.FC = () => {
           {rows.map((r) => {
             const diff = r.valA - r.valB;
 
+            // Colour by which side the difference favours, not by sign: a
+            // longer time-to-kill or higher cost is bad news, not green.
+            const higherIsBetter = HIGHER_IS_BETTER_STATS.has(r.label);
             let diffColor = 'var(--text-dim)';
-            if (diff > 0.001) diffColor = 'var(--success-color)';
-            else if (diff < -0.001) diffColor = 'var(--danger-color)';
+            if (Math.abs(diff) > 0.001) {
+              const favorsA = higherIsBetter ? diff > 0 : diff < 0;
+              diffColor = favorsA ? 'var(--success-color)' : 'var(--danger-color)';
+            }
 
             const diffDisplay =
               Math.abs(diff) < 0.001
@@ -97,9 +102,23 @@ const StatComparison: React.FC = () => {
             );
           })}
         </div>
+        <div style={{ textAlign: 'center', color: 'var(--text-dim)', fontSize: '0.75rem', marginTop: '10px' }}>
+          <span style={{ color: 'var(--success-color)' }}>Green</span> = advantage for {nameA} ·{' '}
+          <span style={{ color: 'var(--danger-color)' }}>Red</span> = advantage for {nameB} (sign of the raw difference)
+        </div>
       </div>
     </div>
   );
 };
+
+const HIGHER_IS_BETTER_STATS = new Set([
+  'HP (base + upgrades)',
+  'Attack (base + upgrades)',
+  'Bonus Dmg',
+  'Armor',
+  'Damage Per Hit',
+  'Hits Performed',
+  'Damage Per Second',
+]);
 
 export default StatComparison;

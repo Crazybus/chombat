@@ -33,6 +33,16 @@ export const CLASS_ALIASES: Record<number, number[]> = {
 
 export function getEffectLabel(e: any): string {
   const { type, attribute, value } = e;
+  // Raw non-integer type-5 ratios (eg. Gurjaras +20/30/40% bonus damage) are
+  // plain multipliers, not encoded class values.
+  if (
+    type === 5 &&
+    !Number.isInteger(value) &&
+    (attribute === EFFECT_ATTRIBUTES.attack || attribute === EFFECT_ATTRIBUTES.armor)
+  ) {
+    const prefix = attribute === EFFECT_ATTRIBUTES.attack ? 'Atk' : 'Arm';
+    return `${prefix} x${value}`;
+  }
   // Armor (a=8) and Attack (a=9): value is encoded as cls|amt
   if (attribute === EFFECT_ATTRIBUTES.attack || attribute === EFFECT_ATTRIBUTES.armor) {
     const { cls, amt } = decodeEncoded(value);
@@ -40,6 +50,21 @@ export function getEffectLabel(e: any): string {
     const prefix = attribute === EFFECT_ATTRIBUTES.attack ? 'Atk' : 'Arm';
     if (type == 5) return `${CLASS_NAMES[cls] || `Cls${cls}`} ${prefix} ${amt >= 0 ? 'x' : ''}${amt}`;
     return `${CLASS_NAMES[cls] || `Cls${cls}`} ${prefix} ${amt >= 0 ? '+' : ''}${amt}`;
+  }
+  // Poison (a=25): value is encoded as (duration << 8) | damage
+  if (attribute === EFFECT_ATTRIBUTES.poison_damage) {
+    const damage = value & 0xff;
+    const duration = (value >> 8) & 0xff;
+    if (damage === 0) return '';
+    return `Poison +${damage}/${duration}s`;
+  }
+  // Bonus damage resistance (a=24): multiplicative fraction of damage removed
+  if (attribute === EFFECT_ATTRIBUTES.damage_resistance) {
+    return `Damage Resistance -${Math.round(value * 100)}%`;
+  }
+  // Ignore armor (a=63): Wootz Steel-style flag
+  if (attribute === EFFECT_ATTRIBUTES.ignore_armor && value > 0) {
+    return 'Ignores Armor';
   }
   const attrMap: Record<number, string> = {
     [EFFECT_ATTRIBUTES.hp]: 'HP',
@@ -133,6 +158,12 @@ export function shouldApplyEffect(
   const attribute = e.attribute;
   const type = e.type;
 
+  // Multiplier sanity: some dat entries carry impossible type-5 ratios
+  // (e.g. Northmen's Fury / Italians siege entries at 2956+, Gurjaras at
+  // 1e119). Legitimate multipliers live in [0.05, 4]; reject the rest so
+  // encoded-class garbage can never multiply attack/armor.
+  if (type === 5 && (val > 4 || val < 0.05)) return false;
+
   // 2. Range/Accuracy check: don't apply these bonuses to melee units
   if (attribute === 3 || attribute === 130 || type === 12 || type === 130) {
     if ((u.range || 0) <= 1) return false;
@@ -146,8 +177,20 @@ export function shouldApplyEffect(
   if (attribute === EFFECT_ATTRIBUTES.total_cost && (u.food || 0) === 0 && (u.wood || 0) === 0 && (u.gold || 0) === 0)
     return false;
 
-  // 4. Armor/Attack specific class check (Genie format uses encoded value)
-  if (attribute === EFFECT_ATTRIBUTES.armor || attribute === EFFECT_ATTRIBUTES.attack) {
+  // 4. Armor/Attack specific class check (Genie format uses encoded value).
+  // Unit-specific effects (unitId != -1) name their target explicitly, so the
+  // encoded-class membership check does not apply to them: the dat lists e.g.
+  // Burmese Battle Elephants or the Malians' pierce-armor unit roster directly,
+  // and those units often lack the armor/attack class the value encodes.
+  const unitSpecific = String(e.unitId) !== '-1';
+  // Raw non-integer type-5 ratios (eg. Gurjaras +20/30/40% bonus damage) carry
+  // no encoded class: the effect's class field already selects the targets.
+  const rawMultiplier = type === 5 && !Number.isInteger(val);
+  if (
+    !unitSpecific &&
+    !rawMultiplier &&
+    (attribute === EFFECT_ATTRIBUTES.armor || attribute === EFFECT_ATTRIBUTES.attack)
+  ) {
     const { cls: encodedCls } = decodeEncoded(val);
     const hasArmorClass = u.armors && String(encodedCls) in u.armors;
     const matchesBaseClass = encodedCls === u.class;

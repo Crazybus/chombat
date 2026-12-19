@@ -5,7 +5,12 @@ import Layout from './components/Layout';
 
 const App: React.FC = () => {
   return (
-    <BrowserRouter>
+    <BrowserRouter
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
       <SimulationProvider>
         <Routes>
           {/* Main app route - handles all paths */}

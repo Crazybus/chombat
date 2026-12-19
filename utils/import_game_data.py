@@ -47,7 +47,9 @@ NAME_CONVERSIONS = {
     'BYZANTINE': 'BYZANTINES',
     'MAGYAR': 'MAGYARS',
     'FRENCH': 'FRANKS',
-    'HINDUSTANIS': 'INDIANS',
+    # Civ renamed in a later patch; accept the old name (e.g. legacy tech-tree
+    # JSON filenames) and canonicalise to the current dat name.
+    'INDIANS': 'HINDUSTANIS',
     'INCA': 'INCAS',
     'INCAS': 'INCAS',
     'PORTUGUESE': 'PORTUGUESE',
@@ -79,6 +81,8 @@ VALID_ATTRS = {
     12, # Max range
     15, # Base armor
     24, # Hidden damage resistance
+    25, # Poison damage (encoded: (duration_seconds << 8) | damage_per_tick)
+    63, # Attack ignores defender armor (Wootz Steel); flag-style +/- values
     100, # Total Cost
     103, # Food Cost
     104, # Wood Cost
@@ -223,28 +227,150 @@ def load_extra_data():
 def extract_effects(eff_obj, tech_id=None):
     effects = []
     for cmd in eff_obj.effect_commands:
+        # Dat effect-command convention (verified against empires2_x2_p1.dat):
+        # a=unitId, b=class, c=attribute, d=value for types 0 (set), 4 (add),
+        # 5 (multiply). The old type-0 branch read the attribute from `b`
+        # (the class field); the Thumb Ring / Aznauri Cavalry "fixes" that
+        # worked around it are obsolete now that the mapping is correct.
         if cmd.type in [0, 4, 5]:
-            attr_id = cmd.c if cmd.type in [4, 5] else cmd.b
-            
-            # Data bug fixes
-            if tech_id == 437 and cmd.type == 0 and attr_id == 0 and cmd.d == 100.0:
-                # Thumb Ring: Fix HP 100 -> Accuracy 100
-                attr_id = 11
-            if tech_id == 924 and cmd.type == 0 and attr_id == 12:
-                # Aznauri Cavalry: Fix attribute 12 -> Accuracy 11
-                attr_id = 11
-
+            attr_id = cmd.c
+            # Attribute 63 is overloaded in the dat: Wootz Steel uses it as a
+            # +/-1 ignore-armor flag, while Thunderclap Bombs and Ming-Kuang
+            # Armor reuse the same id for unrelated numeric specs (values like
+            # 18/26). Keep only the flag-shaped usage; the rest stays unmodeled.
+            if attr_id == 63 and abs(cmd.d) > 1:
+                continue
             if attr_id in VALID_ATTRS:
                 effects.append(
                     {
                         "type": cmd.type,
                         "attribute": attr_id,
                         "value": cmd.d,
-                        "unitId": cmd.a if cmd.type in [0, 4, 5] else -1,
-                        "class": cmd.b if cmd.type in [4, 5] else -1,
+                        "unitId": cmd.a,
+                        "class": cmd.b,
                     }
                 )
     return effects
+
+
+def _inject_curare_effects(techs_out: dict, units_out: dict):
+    """Inject Curare poison effects for the Tupi foot-archer line.
+
+    The current .dat encodes Curare only as projectile trail graphics
+    (attributes 145-147: TRAILING_UNIT / TRAIL_MODE / TRAIL_DENSITY), so the
+    poison damage itself stays a chombat-side mechanic on attribute 25,
+    encoded as (duration_seconds << 8) | damage_per_tick.
+
+    Coverage per the AoE2 wiki: "Foot Archers" get poison; the Blackwood
+    Archer line (Tupi UU) gets a weaker dose. Camel Archers are excluded
+    (mounted archers, not foot archers; the previously hardcoded ids 464/1896
+    never matched any parsed unit anyway) and fortifications are excluded
+    (buildings are not simulated by CombatSim).
+
+    Values per wiki: 5 per tick over 15s for regular foot archers,
+    2 per tick over 15s for Blackwood Archers:
+        (15 << 8) | 5 = 3845
+        (15 << 8) | 2 = 3842
+    """
+    curare_key = None
+    for key, tech in techs_out.items():
+        if tech.get("id") == 1393:
+            curare_key = key
+            break
+
+    if curare_key is None:
+        return
+
+    # If a future .dat encodes poison damage natively, trust it instead.
+    if any(e.get("attribute") == 25 for e in techs_out[curare_key].get("effects", [])):
+        return
+
+    poison_attr = 25  # poison_damage
+    regular_names = {"Archer", "Crossbowman", "Arbalester"}
+    blackwood_names = {"Blackwood Archer", "Elite Blackwood Archer"}
+
+    effects = []
+    for unit in units_out.values():
+        name = unit.get("name")
+        if name in regular_names:
+            value = (15 << 8) | 5
+        elif name in blackwood_names:
+            value = (15 << 8) | 2
+        else:
+            continue
+        effects.append(
+            {"type": 4, "attribute": poison_attr, "value": value, "unitId": int(unit["id"]), "class": -1}
+        )
+
+    if effects:
+        techs_out[curare_key]["effects"] = effects
+
+
+# The current .dat ships internal placeholder names for many unique techs
+# ("Huns UT", "Khmer UT", ...). Restore the real display names (as carried by
+# the previous .dat revision) for ids whose new name is such a placeholder.
+PLACEHOLDER_TECH_NAMES = {
+    483: "Marauders",
+    484: "Yasama",
+    485: "Obsidian Arrows",
+    486: "Eupseong",
+    487: "Nomads",
+    488: "Kamandaran",
+    489: "Ironclad",
+    492: "Inquisition",
+    493: "Chivalry",
+    506: "Grand Trunk Road",
+    507: "Shatagni",
+    513: "Druzhina",
+    514: "Corvinian Army",
+    515: "Recurve Bow",
+    516: "Andean Sling",
+    517: "Fabric Shields",
+    573: "Arquebus",
+    574: "Royal Heirs",
+    575: "Torsion Engines",
+    576: "Tigui",
+    577: "Farimba",
+    578: "Kasbah",
+    579: "Maghrebi Camels",
+    622: "Tusk Swords",
+    623: "Double Crossbow",
+    624: "Thalassocracy",
+    625: "Forced Levy",
+    626: "Howdah",
+    627: "Manipur Cavalry",
+    628: "Chatras",
+    629: "Paper Money",
+    685: "Stirrups",
+    686: "Bagains",
+    687: "Silk Armor",
+    688: "Timurid Siegecraft",
+    689: "Steppe Husbandry",
+    690: "Cuman Mercenaries",
+    691: "Hill Forts",
+    692: "Tower Shields",
+}
+
+
+def _restore_tech_display_names(techs_out: dict):
+    """Replace placeholder "<Civ> UT" tech names with their real display names."""
+    import re
+
+    placeholder = re.compile(r"^\w+ UT\d?$")
+    for key in list(techs_out.keys()):
+        tech = techs_out[key]
+        name = tech.get("name", "")
+        if not placeholder.match(name):
+            continue
+        real = PLACEHOLDER_TECH_NAMES.get(tech.get("id"))
+        if real is None:
+            continue
+        new_key = re.sub(r"[^a-z0-9]+", "_", real.lower()).strip("_")
+        tech["name"] = real
+        if new_key != key and new_key not in techs_out:
+            techs_out[new_key] = techs_out.pop(key)
+        else:
+            techs_out[key]["name"] = real
 
 
 def convert():
@@ -507,10 +633,27 @@ def convert():
                 
                 # Cumulative value tracker
                 cum_val = 1.0 if eff_type == 5 else 0.0
+                # Encoded armor/attack values pack the class in the high byte;
+                # summing raw integers corrupts it (769+769+769 = 2307 decodes
+                # as class 9 +3 instead of class 3 +3, e.g. Malians' pierce
+                # armor). Accumulate the amount byte per class instead.
+                encoded_add = eff_type == 4 and attr_id in (8, 9)
+                enc_cls = None
+                enc_amt = 0
                 age_vals = {} # age -> final_val
                 
                 for e in effects:
-                    if eff_type == 5: # Multiply
+                    if encoded_add:
+                        v = int(e["value"])
+                        cls_b = (v >> 8) & 0xFF
+                        amt_b = v & 0xFF
+                        if amt_b >= 128:
+                            amt_b -= 256
+                        if enc_cls is None:
+                            enc_cls = cls_b
+                        enc_amt += amt_b
+                        cum_val = (enc_cls << 8) | (enc_amt & 0xFF)
+                    elif eff_type == 5: # Multiply
                         cum_val *= e["value"]
                     elif eff_type == 4: # Add
                         cum_val += e["value"]
@@ -520,6 +663,20 @@ def convert():
                 
                 # Emit one effect per age with the cumulative value
                 for age, final_val in sorted(age_vals.items()):
+                    # Sanity guard against dat garbage. Some civ-bonus entries
+                    # chain dozens of type-5 (multiply) commands on the same key
+                    # (Gurjaras has a 30-step chain) which collapse into absurd
+                    # ratios like 1e119; a few dat entries carry impossible values
+                    # (e.g. 1.2e11). Drop those instead of shipping garbage; the
+                    # civ/bonus stays a documented modeling gap. Legitimate
+                    # cumulative chains (e.g. Mongol horsemen HP x1.44/x1.69) and
+                    # odd single values on units we don't import are kept so prior
+                    # behaviour is preserved.
+                    if eff_type == 5 and (final_val > 1e6 or final_val < 1e-3):
+                        print(f"WARNING: dropping implausible multiplier {final_val} for {civ_name} "
+                              f"(type 5, attr {attr_id}, unit {unit_id}, class {class_id}, age {age}, "
+                              f"chain_len {len(effects)})")
+                        continue
                     bonus_effects.append({
                         "type": eff_type,
                         "attribute": attr_id,
@@ -535,6 +692,49 @@ def convert():
                 "name": civ_name.capitalize() + " Bonuses",
                 "effects": bonus_effects,
             }
+
+    # Post-process: drop Incas' static class-4 attack/armor effects. Decoded
+    # with the project class table they are "Cav Atk +4" and "Wall Arm +7" on
+    # class-4 units — placeholder garbage, not the real bonus. The actual Incas
+    # mechanic (villagers benefit from blacksmith infantry upgrades, wiki)
+    # cannot be expressed in the dat at all: it needs per-age pickup of the
+    # blacksmith techs, which chombat models via techTargetExceptions in
+    # TechLogic. Keeping the static effects would double-count.
+    incas = civ_bonuses_out.get("INCAS")
+    if incas:
+        before = len(incas["effects"])
+        incas["effects"] = [
+            e for e in incas["effects"] if not (e["attribute"] in (8, 9) and e["class"] == 4)
+        ]
+        if len(incas["effects"]) != before:
+            print(f"Dropped {before - len(incas['effects'])} static Incas villager attack/armor effects (modeled via blacksmith exceptions)")
+
+    # Post-process: hard-code the Gurjaras civ bonus. The dat carries a
+    # ~99-step type-5 multiplier chain per class that collapses to ~1e119
+    # (unusable, dropped by the magnitude guard). Wiki-documented bonus:
+    # mounted units deal +20/30/40% bonus damage in Feudal/Castle/Imperial.
+    # Mounted = cavalry (12) and cavalry archers (36); scouts (47) inherit 12
+    # via CLASS_ALIASES. The team bonus (camel/elephant units train +25%
+    # faster) is a team/production effect, out of scope for a 1v1 combat sim.
+    # The dat chain collapses to nothing once the magnitude guard drops it,
+    # so no GURJARAS entry is created at all; make one here.
+    gurjaras = civ_bonuses_out.get("GURJARAS")
+    if gurjaras is None:
+        gurjaras = {"name": "Gurjaras Bonuses", "effects": []}
+        civ_bonuses_out["GURJARAS"] = gurjaras
+    gurjaras["effects"] = [
+        {"type": 5, "attribute": 9, "value": value, "unitId": -1, "class": cls, "age": age}
+        for age, value in ((2, 1.2), (3, 1.3), (4, 1.4))
+        for cls in (12, 36)
+    ]
+    print("Injected hard-coded Gurjaras mounted bonus-damage effects (6)")
+
+    # Post-process: Inject Curare poison effects for Tupi archer line
+    # Curare (tech 1393) is a new DOT mechanic not yet in the .dat effects.
+    # Values sourced from game balance data; encoded as (duration << 8) | damage
+    # When .dat parsing supports poison attribute, this block can be removed.
+    _inject_curare_effects(techs_out, units_out)
+    _restore_tech_display_names(techs_out)
 
     units_out = dict(sorted(units_out.items(), key=lambda x: x[1]["name"]))
     techs_out = dict(sorted(techs_out.items(), key=lambda x: x[1]["name"]))

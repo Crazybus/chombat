@@ -7,6 +7,7 @@ import ProductionSimulation from './ProductionSimulation';
 import EffectivenessScaling from './EffectivenessScaling';
 import { useSyncURL } from '../hooks/useSyncURL';
 import { useSimulation } from '../context/SimulationContext';
+import { GAME_DATA_PATCH } from '../data/patch_info';
 
 const Layout: React.FC = () => {
   const { state, showToast, setState, swapArmies } = useSimulation();
@@ -20,37 +21,62 @@ const Layout: React.FC = () => {
     document.body.classList.toggle('light-theme', !isDarkMode);
   }, [isDarkMode]);
 
-  // Section highlighting logic
+  // Section highlighting: deterministic scroll-position scan. The previous
+  // IntersectionObserver only updated on intersection, so a stale section stayed
+  // lit (e.g. STATS highlighted while the page sat at the very top).
   useEffect(() => {
     const sections = ['units', 'comparison', 'battle', 'production', 'scaling', 'about'];
-    const observerOptions = {
-      root: null,
-      rootMargin: '-20% 0px -70% 0px',
-      threshold: 0,
+    const update = () => {
+      const probe = window.scrollY + window.innerHeight * 0.3;
+      let current = 'units';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top + window.scrollY <= probe) current = id;
+      }
+      setActiveSection(current);
     };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          setActiveSection(entry.target.id);
-        }
-      });
-    }, observerOptions);
-
-    sections.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
   }, []);
+
+  // Clipboard API requires a secure context and permission; fall back to a
+  // hidden textarea and finally surface a toast instead of an unhandled
+  // promise rejection.
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // fall through to legacy path
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
 
   const handleShare = async () => {
     const url = await syncURL(true);
     if (url) {
-      navigator.clipboard.writeText(url).then(() => {
-        showToast('Shared URL copied to clipboard!');
-      });
+      const ok = await copyText(url);
+      showToast(ok ? 'Shared URL copied to clipboard!' : 'Copy failed - clipboard access denied.');
     }
   };
 
@@ -67,8 +93,10 @@ const Layout: React.FC = () => {
 
     // Export format matches src/data/scenarios/*.ts structure
     const exportText = `export const ${scenarioId} = ${JSON.stringify(cleanState, null, 2)};`;
-    navigator.clipboard.writeText(exportText).then(() => {
-      showToast(`Scenario "${scenarioId}" copied! Add to src/data/scenarios/`);
+    copyText(exportText).then((ok) => {
+      showToast(
+        ok ? `Scenario "${scenarioId}" copied! Add to src/data/scenarios/` : 'Copy failed - clipboard access denied.',
+      );
     });
   };
 
@@ -95,6 +123,15 @@ const Layout: React.FC = () => {
               >
                 <img src="/img/logo.png" alt="Chombat Logo" className="brand-logo" />
                 <span className="brand-text">CHOMBAT</span>
+              </a>
+              <a
+                href={GAME_DATA_PATCH.notesUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="patch-badge hide-mobile"
+                title="Game data imported from this patch - open the official release notes to check for a newer one"
+              >
+                Update {GAME_DATA_PATCH.update} · {GAME_DATA_PATCH.date}
               </a>
             </div>
 

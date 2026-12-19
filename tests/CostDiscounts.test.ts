@@ -16,7 +16,7 @@ describe('Resource Cost Discounts', () => {
     const runner = units['champi_warrior'];
     const eliteRunner = units['elite_champi_warrior'];
 
-    it('INCAS: Champi Warrior should have 15% food discount in Castle Age', () => {
+    it('INCAS: Champi Warrior should have 25% food discount in Castle Age', () => {
       const civKey = 'INCAS';
       const bonus = techsById[civKey];
       const bonuses = [{ id: civKey, effects: bonus.effects.map(() => true) }];
@@ -27,12 +27,12 @@ describe('Resource Cost Discounts', () => {
         techsById,
       );
 
-      // Base Food: 50. Discount: ~15.7% (Approx 42.16 in dat file)
-      expect(analysis?.effectiveStats.food).toBeCloseTo(42.16, 1);
+      // Base Food: 50. Discount: ~25.2% (Approx 37.42 in dat file)
+      expect(analysis?.effectiveStats.food).toBeCloseTo(37.42, 1);
       expect(analysis?.effectiveStats.gold).toBe(25);
     });
 
-    it('INCAS: Elite Champi Warrior should have 20% food discount in Imperial Age', () => {
+    it('INCAS: Elite Champi Warrior should have 30% food discount in Imperial Age', () => {
       const civKey = 'INCAS';
       const bonus = techsById[civKey];
       const bonuses = [{ id: civKey, effects: bonus.effects.map(() => true) }];
@@ -43,8 +43,8 @@ describe('Resource Cost Discounts', () => {
         techsById,
       );
 
-      // Base Food: 50. Discount: ~20.7% (Approx 39.66 in dat file)
-      expect(analysis?.effectiveStats.food).toBeCloseTo(39.66, 1);
+      // Base Food: 50. Discount: ~30.4% (Approx 34.79 in dat file)
+      expect(analysis?.effectiveStats.food).toBeCloseTo(34.79, 1);
       expect(analysis?.effectiveStats.gold).toBe(25);
     });
   });

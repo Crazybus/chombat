@@ -21,6 +21,11 @@ export interface UnitData {
   bonuses?: Record<string, number>;
   armors?: Record<string, number>;
   speed?: number;
+  poisonDamage?: number; // poison damage per tick (from DOT effects)
+  poisonDuration?: number; // poison duration in seconds
+  damageResistance?: number; // fraction of incoming damage removed (attr 24)
+  ignoreArmor?: number; // attacks ignore defender armor (attr 63, Wootz Steel)
+  damageMultiplier?: number; // outgoing damage multiplier (raw type-5 attr-9 ratios, eg. Gurjaras)
   requires?: {
     techs: number[];
     buildings: number[];

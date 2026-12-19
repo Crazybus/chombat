@@ -30,7 +30,7 @@ describe('Imperial Age Britons Arbalest (Real Data)', () => {
       'Leather Archer Armor',
       'Padded Archer Armor',
       'Ring Archer Armor',
-      'Yeomen',
+      'British Yeoman', // renamed from "Yeomen" in the current .dat
     ].sort();
 
     expect(names).toEqual(expected);
