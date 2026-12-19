@@ -7,12 +7,24 @@ interface CivSelectorProps {
 }
 
 const CivIcon = ({ name }: { name: string }) => {
+  const [failed, setFailed] = useState(false);
   const img = `/img/Civs/${name.toLowerCase()}.png`;
   if (name == GENERIC_CIV) {
     return <span className="generic-icon">🏰</span>;
   }
-  return <img src={img} alt="Civ Icon" className="civ-icon" />;
+  // Some civs (e.g. Danes, Saxons, Varangians, Indians) have no extracted
+  // icon yet; fall back to an initial instead of a broken image.
+  if (failed) {
+    return (
+      <span className="generic-icon" title={`${formatName(name)} (icon not available)`}>
+        {name.charAt(0)}
+      </span>
+    );
+  }
+  return <img src={img} alt="Civ Icon" className="civ-icon" onError={() => setFailed(true)} />;
 };
+
+const formatName = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 
 const CivSelector: React.FC<CivSelectorProps> = ({ army }) => {
   const { state, applyAgeBonuses } = useSimulation();
@@ -79,7 +91,7 @@ const CivSelector: React.FC<CivSelectorProps> = ({ army }) => {
 
   const formatCivName = (name: string) => {
     if (!name || name === GENERIC_CIV) return 'Generic';
-    return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+    return formatName(name);
   };
 
   return (

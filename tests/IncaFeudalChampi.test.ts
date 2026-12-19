@@ -14,7 +14,7 @@ describe('Inca Feudal Champi Runner', () => {
     (techsById as any)[civKey] = bonus;
   });
 
-  it('INCAS: Champi Runner should have exactly 10% food discount in Feudal Age', () => {
+  it('INCAS: Champi Runner should have exactly 20% food discount in Feudal Age', () => {
     const civKey = 'INCAS';
     const bonus = techsById[civKey];
     const bonuses = [{ id: civKey, effects: bonus.effects.map(() => true) }];
@@ -26,8 +26,8 @@ describe('Inca Feudal Champi Runner', () => {
     );
 
     // Champi Runner base: 50 Food, 25 Gold.
-    // Expected: ~10.2% food discount (approx 44.89 in dat file)
-    expect(analysis?.effectiveStats.food).toBeCloseTo(44.89, 1);
+    // Expected: ~20.2% food discount (approx 39.92 in dat file)
+    expect(analysis?.effectiveStats.food).toBeCloseTo(39.92, 1);
     expect(analysis?.effectiveStats.gold).toBe(25);
 
     // Check that there is only one food discount source if possible
@@ -36,7 +36,7 @@ describe('Inca Feudal Champi Runner', () => {
 
     // User said "and nothing else", implying they only want the 10% discount to show up.
     expect(foodDiscountSources.length).toBe(1);
-    expect(foodDiscountSources[0].label).toContain('x0.9');
+    expect(foodDiscountSources[0].label).toContain('x0.80'); // Feudal mult 0.7983 rounded
   });
 
   it('INCAS: calculateEqualResources should correctly equalize with a larger army for Incas', () => {
@@ -60,9 +60,9 @@ describe('Inca Feudal Champi Runner', () => {
 
     const countB = calculateEqualResources(100, runner, stateGeneric, runner, stateIncas, techsById as any, units);
 
-    // Generic: 45 Food, 25 Gold = 70. Total = 7000.
-    // Incas: 40.5 Food, 25 Gold = 65.5.
-    // 7000 / 65.5 = 106.87 -> 107.
-    expect(countB).toBe(107);
+    // Generic: 50 Food, 25 Gold = 75. Total = 7500.
+    // Incas Feudal: 50 * 0.7983 = 39.92 Food, 25 Gold = 64.92.
+    // 7500 / 64.92 = 115.53 -> 116.
+    expect(countB).toBe(116);
   });
 });

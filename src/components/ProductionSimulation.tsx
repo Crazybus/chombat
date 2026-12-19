@@ -132,28 +132,6 @@ const ProductionSimulation: React.FC = () => {
     ],
   };
 
-  const advantageData = {
-    labels,
-    datasets: [
-      {
-        label: nameA + ' Advantage %',
-        data: advantage.map((v) => (v > 0 ? v : 0)),
-        borderColor: '#3498db',
-        backgroundColor: 'rgba(52, 152, 219, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-      {
-        label: nameB + ' Advantage %',
-        data: advantage.map((v) => (v < 0 ? Math.abs(v) : 0)),
-        borderColor: '#e74c3c',
-        backgroundColor: 'rgba(231, 76, 60, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-    ],
-  };
-
   const gatheredDiff = economyA.map((e, i) => e.gathered - economyB[i].gathered);
   const spentDiff = economyA.map((e, i) => e.spent - economyB[i].spent);
   const floatA = economyA.map((e) => e.gathered - e.spent);
@@ -161,94 +139,54 @@ const ProductionSimulation: React.FC = () => {
   const floatDiff = floatA.map((f, i) => f - floatB[i]);
   const villDiff = economyA.map((e, i) => e.vills - economyB[i].vills);
 
+  // Difference charts render ONE signed series (side A minus side B) filled
+  // toward zero: blue above the line means A leads, red below means B leads.
+  // The previous split-into-two-datasets rendering made "B spent more" and
+  // "A holds more float" both look like rising lines on different charts.
+  const signedDiff = (data: number[], stepped = false, label = `${nameA} − ${nameB}`) => ({
+    label,
+    data,
+    borderColor: '#3498db',
+    borderWidth: 2,
+    pointRadius: 0,
+    stepped,
+    fill: {
+      target: 'origin' as const,
+      above: 'rgba(52, 152, 219, 0.25)',
+      below: 'rgba(231, 76, 60, 0.25)',
+    },
+  });
+
   const gatheredData = {
     labels,
-    datasets: [
-      {
-        label: nameA,
-        data: smooth(gatheredDiff, 10).map((v) => (v > 0 ? v : 0)),
-        borderColor: '#3498db',
-        backgroundColor: 'rgba(52, 152, 219, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-      {
-        label: nameB,
-        data: smooth(gatheredDiff, 10).map((v) => (v < 0 ? Math.abs(v) : 0)),
-        borderColor: '#e74c3c',
-        backgroundColor: 'rgba(231, 76, 60, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-    ],
+    datasets: [signedDiff(smooth(gatheredDiff, 10))],
   };
 
   const spentData = {
     labels,
-    datasets: [
-      {
-        label: nameA,
-        data: smooth(spentDiff, 10).map((v) => (v > 0 ? v : 0)),
-        borderColor: '#3498db',
-        backgroundColor: 'rgba(52, 152, 219, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-      {
-        label: nameB,
-        data: smooth(spentDiff, 10).map((v) => (v < 0 ? Math.abs(v) : 0)),
-        borderColor: '#e74c3c',
-        backgroundColor: 'rgba(231, 76, 60, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-    ],
+    datasets: [signedDiff(smooth(spentDiff, 10))],
   };
 
   const floatData = {
     labels,
-    datasets: [
-      {
-        label: nameA,
-        data: smooth(floatDiff, 10).map((v) => (v > 0 ? v : 0)),
-        borderColor: '#3498db',
-        backgroundColor: 'rgba(52, 152, 219, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-      {
-        label: nameB,
-        data: smooth(floatDiff, 10).map((v) => (v < 0 ? Math.abs(v) : 0)),
-        borderColor: '#e74c3c',
-        backgroundColor: 'rgba(231, 76, 60, 0.2)',
-        fill: true,
-        pointRadius: 0,
-      },
-    ],
+    datasets: [signedDiff(smooth(floatDiff, 10))],
   };
 
   const villData = {
     labels,
     datasets: [
-      {
-        label: nameA,
-        data: villDiff.map((v) => (v > 0 ? Math.round(v) : 0)),
-        borderColor: '#3498db',
-        backgroundColor: 'rgba(52, 152, 219, 0.2)',
-        fill: true,
-        pointRadius: 0,
-        stepped: true,
-      },
-      {
-        label: nameB,
-        data: villDiff.map((v) => (v < 0 ? Math.round(Math.abs(v)) : 0)),
-        borderColor: '#e74c3c',
-        backgroundColor: 'rgba(231, 76, 60, 0.2)',
-        fill: true,
-        pointRadius: 0,
-        stepped: true,
-      },
+      signedDiff(
+        villDiff.map((v) => Math.round(v)),
+        true,
+      ),
     ],
+  };
+
+  // Advantage is a single signed stat (positive = A leading), so it gets the
+  // same one-series treatment instead of a split that pins one side to zero.
+  const advantageData = {
+    labels,
+    datasets: [signedDiff(advantage, false, `${nameA} advantage`)],
   };
 
   const createAnnotations = (events: any[], color: string) => {
@@ -273,8 +211,23 @@ const ProductionSimulation: React.FC = () => {
     return annotations;
   };
 
-  const balanceOptions = {
+  // Emphasise the zero line so the signed difference charts read clearly.
+  const diffOptions = {
     ...commonOptions,
+    scales: {
+      ...commonOptions.scales,
+      y: {
+        ...commonOptions.scales.y,
+        grid: {
+          color: (ctx: { tick?: { value?: number } }) =>
+            ctx.tick && ctx.tick.value === 0 ? 'rgba(255, 255, 255, 0.35)' : 'rgba(255, 255, 255, 0.05)',
+        },
+      },
+    },
+  };
+
+  const balanceOptions = {
+    ...diffOptions,
     plugins: {
       ...commonOptions.plugins,
       annotation: {
@@ -389,12 +342,9 @@ const ProductionSimulation: React.FC = () => {
             </div>
           </div>
           <div className="chart-wrapper" style={{ height: '350px' }}>
-            <h4 style={{ marginBottom: '8px', color: 'var(--text-dim)', fontSize: '0.9rem' }}>Battle Advantage %</h4>
+            <h4 style={{ marginBottom: '8px', color: 'var(--text-dim)', fontSize: '0.9rem' }}>Battle Advantage</h4>
             <div className="chart-container" style={{ height: 'calc(100% - 25px)' }}>
-              <Line
-                data={advantageData}
-                options={{ ...commonOptions, scales: { ...commonOptions.scales, y: { min: 0, max: 100 } } }}
-              />
+              <Line data={advantageData} options={diffOptions} />
             </div>
           </div>
           <div className="chart-wrapper" style={{ height: '350px' }}>
@@ -402,7 +352,7 @@ const ProductionSimulation: React.FC = () => {
               Gathered Resources Difference
             </h4>
             <div className="chart-container" style={{ height: 'calc(100% - 25px)' }}>
-              <Line data={gatheredData} options={commonOptions} />
+              <Line data={gatheredData} options={diffOptions} />
             </div>
           </div>
           <div className="chart-wrapper" style={{ height: '350px' }}>
@@ -410,7 +360,7 @@ const ProductionSimulation: React.FC = () => {
               Total Investment Difference
             </h4>
             <div className="chart-container" style={{ height: 'calc(100% - 25px)' }}>
-              <Line data={spentData} options={commonOptions} />
+              <Line data={spentData} options={diffOptions} />
             </div>
           </div>
           <div className="chart-wrapper" style={{ height: '350px' }}>
@@ -426,7 +376,7 @@ const ProductionSimulation: React.FC = () => {
               Villager Count Difference
             </h4>
             <div className="chart-container" style={{ height: 'calc(100% - 25px)' }}>
-              <Line data={villData} options={commonOptions} />
+              <Line data={villData} options={diffOptions} />
             </div>
           </div>
         </div>

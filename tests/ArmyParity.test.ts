@@ -34,10 +34,11 @@ describe('Army Parity Logic', () => {
   });
 
   it('should calculate equal resources correctly with cost discounts (Incas)', () => {
-    const runner = units['champi_runner']; // Cost: 45f, 25g (70 total)
-    // 10 Generic Runners = 700 resources.
-    // Inca Runner (Feudal) = 45 * 0.9 food, 25 gold = 40.5 + 25 = 65.5.
-    // 700 / 65.5 = 10.68 -> 11 Runners
+    const runner = units['champi_runner']; // Cost: 50f, 25g (75 total)
+    // 10 Generic Runners = 750 resources.
+    // Inca Runner (Feudal): civ bonus 0.7983 x synthetic 0.9 = 0.7185 food
+    // multiplier -> 50 * 0.7185 = 35.92 + 25 gold = 60.92.
+    // 750 / 60.92 = 12.31 -> 12 Runners
     const stateInca: ArmyState = {
       age: '2',
       civ: 'INCAS',
@@ -52,7 +53,7 @@ describe('Army Parity Logic', () => {
       ],
     };
     const count = calculateEqualResources(10, runner, { age: '2' }, runner, stateInca, {}, units);
-    expect(count).toBe(11);
+    expect(count).toBe(12);
   });
 
   it('should calculate equal production time correctly', () => {

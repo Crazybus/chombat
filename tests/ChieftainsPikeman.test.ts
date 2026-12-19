@@ -5,7 +5,8 @@ import { techs } from '../src/data/techs';
 
 describe('Chieftains +5 bonus vs Cavalry for Pikemen', () => {
   const pikeman = units['pikeman'];
-  const chieftains = techs['chieftains'];
+  // Renamed to "Viking Chieftains" in the current .dat revision.
+  const chieftains = techs['viking_chieftains'];
 
   it('should apply Chieftains +5 attack vs cavalry to Pikeman', () => {
     const cavAttackEffect = chieftains.effects.find((e) => e.attribute === 9 && e.class === 6 && e.unitId === -1);

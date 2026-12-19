@@ -32,6 +32,11 @@ export class Unit {
   bonuses: Record<string, number>;
   armors: Record<string, number>;
   micro: number;
+  poisonDamage: number; // poison damage per tick
+  poisonDuration: number; // poison duration in seconds
+  damageResistance: number; // fraction of incoming damage removed (attr 24)
+  ignoreArmor: number; // attacks ignore defender armor (attr 63, Wootz Steel)
+  damageMultiplier: number; // outgoing damage multiplier (raw type-5 attr-9 ratios, eg. Gurjaras)
 
   constructor(data: UnitData & ArmyState) {
     const d = data as any;
@@ -75,6 +80,11 @@ export class Unit {
     this.bonuses = d.bonuses || {};
     this.armors = d.armors || {};
     this.micro = parse(d.micro !== undefined ? d.micro : d.overrides?.micro, 5);
+    this.poisonDamage = parse(d.poisonDamage !== undefined ? d.poisonDamage : 0, 0);
+    this.poisonDuration = parse(d.poisonDuration !== undefined ? d.poisonDuration : 0, 0);
+    this.damageResistance = parse(d.damageResistance !== undefined ? d.damageResistance : 0, 0);
+    this.ignoreArmor = parse(d.ignoreArmor !== undefined ? d.ignoreArmor : 0, 0);
+    this.damageMultiplier = parse(d.damageMultiplier !== undefined ? d.damageMultiplier : 1, 1);
   }
 
   isMelee(): boolean {

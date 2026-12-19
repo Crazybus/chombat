@@ -123,7 +123,9 @@ function isCombatTech(t: TechData): boolean {
       return buildingRelatedClasses.includes(targetClass) || buildingRelatedClasses.includes(cls);
     });
     if (hasBuildingEffect) return false;
-    return t.effects.some((e) => [0, 5, 8, 9, 10, 11, 12, 15, 20, 24, 100, 101, 102, 103].includes(e.attribute));
+    return t.effects.some((e) =>
+      [0, 5, 8, 9, 10, 11, 12, 15, 20, 24, 25, 100, 101, 102, 103, 105].includes(e.attribute),
+    );
   }
   return false;
 }
@@ -572,8 +574,8 @@ export function analyzeDuel(
     { label: 'Bonus Dmg', a: nA.bonus.toFixed(0), b: nB.bonus.toFixed(0), valA: nA.bonus, valB: nB.bonus },
     {
       label: 'Armor',
-      a: formatWithBase(nB.arm, getBaseArm(uB, baseA)),
-      b: formatWithBase(nA.arm, getBaseArm(uA, baseB)),
+      a: formatWithBase(nB.arm, getBaseArm(uA, baseA)),
+      b: formatWithBase(nA.arm, getBaseArm(uB, baseB)),
       valA: nB.arm,
       valB: nA.arm,
     },

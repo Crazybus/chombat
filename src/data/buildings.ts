@@ -337,6 +337,20 @@ export const buildings: Record<string, BuildingData> = {
       buildings: [],
     },
   },
+  pasture: {
+    name: 'Pasture',
+    food: 0,
+    wood: 110,
+    gold: 0,
+    stone: 0,
+    time: 50,
+    id: '1889',
+    age: 1,
+    requires: {
+      techs: [],
+      buildings: [],
+    },
+  },
   settlement: {
     name: 'Settlement',
     food: 0,

@@ -201,35 +201,41 @@ export const UnitStatsExplanation: React.FC<{ army: 'a' | 'b'; analysis: ArmyAna
               >
                 <span>{group.icon}</span> {group.label}
               </div>
-              <ul style={{ margin: 0, paddingLeft: '14px', listStyleType: 'disc' }}>
-                {group.sources.map((src, i) => {
-                  const isTech = src.type === 'tech';
-                  const isActive = src.isActive !== false;
+              {group.sources.length === 0 ? (
+                <div style={{ color: 'var(--text-dim)', fontSize: '0.75rem', fontStyle: 'italic', padding: '2px 0' }}>
+                  Base stats only
+                </div>
+              ) : (
+                <ul style={{ margin: 0, paddingLeft: '14px', listStyleType: 'disc' }}>
+                  {group.sources.map((src, i) => {
+                    const isTech = src.type === 'tech';
+                    const isActive = src.isActive !== false;
 
-                  return (
-                    <li
-                      key={i}
-                      style={{
-                        marginBottom: '2px',
-                        cursor: isTech ? 'pointer' : 'default',
-                        textDecoration: isActive ? 'none' : 'line-through',
-                        opacity: isActive ? 1 : 0.5,
-                        transition: 'all 0.2s',
-                        pointerEvents: 'auto', // Allow toggling even in hover popup
-                      }}
-                      onClick={() => isTech && src.techId && toggleBonus(army, src.techId)}
-                      title={isTech ? 'Click to toggle this upgrade' : undefined}
-                    >
-                      <span>
-                        {src.name === 'Manual Override' ? '' : src.name + ': '}
-                        <span className={src.isBonus ? 'stat-bonus' : 'stat-penalty'} style={{ fontWeight: 'bold' }}>
-                          {src.label}
+                    return (
+                      <li
+                        key={i}
+                        style={{
+                          marginBottom: '2px',
+                          cursor: isTech ? 'pointer' : 'default',
+                          textDecoration: isActive ? 'none' : 'line-through',
+                          opacity: isActive ? 1 : 0.5,
+                          transition: 'all 0.2s',
+                          pointerEvents: 'auto', // Allow toggling even in hover popup
+                        }}
+                        onClick={() => isTech && src.techId && toggleBonus(army, src.techId)}
+                        title={isTech ? 'Click to toggle this upgrade' : undefined}
+                      >
+                        <span>
+                          {src.name === 'Manual Override' ? '' : src.name + ': '}
+                          <span className={src.isBonus ? 'stat-bonus' : 'stat-penalty'} style={{ fontWeight: 'bold' }}>
+                            {src.label}
+                          </span>
                         </span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           );
         })}

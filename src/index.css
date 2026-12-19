@@ -181,6 +181,19 @@ body {
   vertical-align: top;
 }
 
+.patch-badge {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.patch-badge:hover {
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
 .nav-brand:hover {
   opacity: 0.8;
 }
@@ -246,7 +259,8 @@ body {
 }
 
 .searchable-scenario {
-  flex: 1;
+  flex: 0 1 360px;
+  min-width: 240px;
   display: flex;
   gap: 8px;
 }
@@ -683,7 +697,7 @@ main {
   margin-bottom: 10px;
   display: flex;
   gap: 10px;
-  align-items: center;
+  align-items: flex-start;
   background: var(--panel-bg);
   padding: 10px 15px;
   border-radius: var(--border-radius);
@@ -701,10 +715,11 @@ main {
 .featured-scenarios {
   display: flex;
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 8px;
+  row-gap: 8px;
+  flex-wrap: wrap;
   -webkit-overflow-scrolling: touch;
   flex: 1;
+  min-width: 0;
   scrollbar-width: thin;
   scrollbar-color: var(--accent-color) rgba(0, 0, 0, 0.1);
 }

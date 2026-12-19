@@ -1,5 +1,8 @@
 .PHONY: deploy preview dev build format clean data lint test dev-pages hook install
 
+# genieutils lives in the project venv; fall back to system python3.
+PYTHON := $(shell test -x .venv311/bin/python && echo .venv311/bin/python || echo python3)
+
 # Standard development server (Vite)
 dev:
 	npm run dev
@@ -10,7 +13,7 @@ dev-pages: build
 
 # Generate unit data from source files
 data:
-	python3 utils/import_game_data.py
+	$(PYTHON) utils/import_game_data.py
 	make format
 
 # Production build
