@@ -10,7 +10,7 @@
  * is re-run from newer .dat files.
  */
 export const GAME_DATA_PATCH = {
-    update: 188329,
-    date: '2026-10-27',
-    notesUrl: 'https://www.ageofempires.com/news/category/releases?game=aoeii',
+  update: 188329,
+  date: '2026-10-27',
+  notesUrl: 'https://www.ageofempires.com/news/category/releases?game=aoeii',
 } as const;
